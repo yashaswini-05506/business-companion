@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Low stock</h1>
+<p class="muted">Products at or below their reorder level, lowest first. These are the ones to buy again.</p>
+
+<div class="panel no-print">
+  <form method="get" class="row">
+    <input name="q" value="{{ q }}" placeholder="Search name or batch">
+    <select name="category">
+      <option value="">All categories</option>
+      {% for c in categories %}<option value="{{ c }}" {{ 'selected' if c == cat }}>{{ c }}</option>{% endfor %}
+    </select>
+    <button>Filter</button>
+  </form>
+  <p class="chips" style="margin-bottom:0">
+    <a class="pill" href="{{ url_for('low_stock_csv', q=q, category=cat) }}">Download reorder list (CSV)</a>
+    <a class="pill" href="#" onclick="window.print();return false;">Print</a>
+    <a class="pill" href="{{ url_for('bulk_edit', missing='quantity') }}">Update quantities</a>
+  </p>
+</div>
+
+{% macro table(items) %}
+<div style="overflow-x:auto"><table>
+  <tr><th>Product</th><th>Category</th><th>In stock</th><th>Reorder at</th><th>Expiry</th><th></th></tr>
+  {% for p in items %}
+  <tr>
+    <td>{{ p.name }}{% if p.pack or p.batch_no %}<br><small class="muted">{{ p.pack or '' }}{% if p.pack and p.batch_no %} · {% endif %}{% if p.batch_no %}Batch {{ p.batch_no }}{% endif %}</small>{% endif %}</td>
+    <td>{{ p.category }}</td>
+    <td class="low">{{ p.quantity }}</td><td>{{ p.reorder_level }}</td><td>{{ p.expiry_date or '' }}</td>
+    <td class="no-print"><a href="{{ url_for('edit_product', pid=p.id) }}">Update stock</a></td>
+  </tr>
+  {% endfor %}
+</table></div>
+{% endmacro %}
+
+<h2><span class="chip red">Out of stock</span> ({{ out|length }})</h2>
+{% if out %}{{ table(out) }}{% else %}<p class="muted">Nothing is out of stock.</p>{% endif %}
+
+<h2 style="margin-top:2rem"><span class="chip amber">Low stock</span> ({{ low|length }})</h2>
+{% if low %}{{ table(low) }}{% else %}<p class="muted">No product is running low.</p>{% endif %}
+{% endblock %}

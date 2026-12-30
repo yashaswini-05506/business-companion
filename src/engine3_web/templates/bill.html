@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="receipt">
+  <div><strong>{{ s.shop }}</strong><br><small class="muted">Business Companion</small></div>
+  <h1>Bill</h1>
+  <p class="muted">{{ number }}</p>
+  <div class="r-row"><span>Date</span><strong>{{ s.sale_date }}</strong></div>
+  <div class="r-row"><span>Customer</span><strong>{{ s.customer_name }}{% if s.customer_id %} ({{ s.customer_id|ccode }}){% endif %}</strong></div>
+  <hr>
+  <table>
+    <tr><th>Item</th><th>Qty</th><th>Price</th><th>Amount</th></tr>
+    {% for i in items %}
+    <tr><td>{{ i.product_name }}</td><td>{{ i.quantity }}</td><td>₹{{ '%.2f'|format(i.unit_price) }}</td><td>₹{{ '%.2f'|format(i.line_total) }}</td></tr>
+    {% endfor %}
+  </table>
+  <div class="r-row big"><span>Total</span><strong>₹{{ '%.2f'|format(s.total) }}</strong></div>
+  <p>{% if s.payment_type == 'cash' %}<span class="chip green">Paid in cash</span>
+     {% else %}<span class="chip amber">On credit</span> Due on {{ s.due_date }}{% endif %}</p>
+  <p class="muted">Thank you for shopping with us.</p>
+</div>
+<div class="row no-print" style="margin-top:1rem">
+  <button type="button" onclick="window.print()">Print or save as PDF</button>
+  {% if wa %}<a class="btn" href="{{ wa }}" target="_blank" rel="noopener">Send on WhatsApp</a>{% endif %}
+  <a href="{{ url_for('new_sale') }}">New sale</a>
+  <a href="{{ url_for('sales') }}">All bills</a>
+</div>
+{% include "_whatsapp.html" %}
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Import products from a CSV file</h1>
+<p class="muted">Use this to add many products at once, for example a medicine stock list from your supplier's bill.</p>
+{% if medicine_count %}
+<div class="panel">
+  <h3>Your item list</h3>
+  <p class="muted">Items typed from your supplier bills, with category, batch, pack and expiry where it was readable. Prices are not on the bills, so you set them afterwards.</p>
+  <form method="post" action="{{ url_for('load_medicines') }}"><button>Load items</button></form>
+</div>
+{% endif %}
+<div class="panel">
+  <form method="post" enctype="multipart/form-data" class="stack">
+    <label>CSV file <input type="file" name="file" accept=".csv" required></label>
+    <button>Import products</button>
+  </form>
+  <p class="muted" style="margin-top:1rem">Columns: <strong>name</strong> (required), category, batch_no, pack, quantity, price, expiry_date, reorder_level, notes.
+  An expiry like 08/27 means the last day of August 2027. Products with the same name and batch are skipped, so importing twice is safe.</p>
+</div>
+{% if result %}
+<div class="panel {{ 'alert' if result.error or result.problem_count }}">
+  {% if result.error %}
+  <p><strong>{{ result.error }}</strong></p>
+  {% else %}
+  <h3>Import finished</h3>
+  <p><strong>{{ result.added }}</strong> products added. {{ result.duplicates }} skipped because they already exist.</p>
+  {% if result.updated %}<p><strong>{{ result.updated }}</strong> medicines you already had were given their category from the list. Categories you chose yourself are never changed.</p>{% endif %}
+  {% if result.no_price %}<p>{{ result.no_price }} have no price yet. Set a price in Products before selling them.</p>{% endif %}
+  {% if result.no_qty %}<p>{{ result.no_qty }} have no quantity yet, so they show as out of stock until you enter the quantity.</p>{% endif %}
+  {% if result.problem_count %}
+  <p><strong>{{ result.problem_count }} rows had a problem and were not added:</strong></p>
+  {% for p in result.problems %}<div class="item">{{ p }}</div>{% endfor %}
+  {% endif %}
+  <p class="row"><a class="btn" href="{{ url_for('products') }}">View products</a></p>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

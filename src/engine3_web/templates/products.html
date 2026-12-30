@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Products</h1>
+<div class="row" style="margin-bottom:1rem">
+  <form method="get" class="row">
+    <input name="q" value="{{ q }}" placeholder="Search name or category">
+    <select name="category">
+      <option value="">All categories</option>
+      {% for c in categories %}<option value="{{ c }}" {{ 'selected' if c == cat }}>{{ c }}</option>{% endfor %}
+    </select>
+    <button>Search</button>
+  </form>
+  <a class="btn" href="{{ url_for('add_product') }}">Add product</a>
+  <a class="btn" href="{{ url_for('bulk_edit') }}">Edit all details</a>
+  <a href="{{ url_for('low_stock') }}">Low stock ({{ nav.low }})</a>
+  <a href="{{ url_for('import_products') }}">Import CSV</a>
+</div>
+{% if products %}
+<table>
+  <tr><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Expiry</th><th></th></tr>
+  {% for p in products %}
+  <tr>
+    <td>{{ p.name }}{% if p.notes %}<br><small class="amber-t">{{ p.notes }}</small>{% endif %}{% if p.pack or p.batch_no %}<br><small class="muted">{{ p.pack or '' }}{% if p.pack and p.batch_no %} · {% endif %}{% if p.batch_no %}Batch {{ p.batch_no }}{% endif %}</small>{% endif %}</td>
+    <td>{{ p.category }}</td>
+    <td>{% if p.price > 0 %}₹{{ '%.2f'|format(p.price) }}{% else %}<span class="low">Not set</span>{% endif %}</td>
+    <td class="{{ 'low' if p.quantity <= p.reorder_level }}">{{ p.quantity }}</td>
+    <td>{{ p.expiry_date or '' }}</td>
+    <td class="row">
+      <a href="{{ url_for('edit_product', pid=p.id) }}">Edit</a>
+      <form method="post" class="inline" action="{{ url_for('delete_product', pid=p.id) }}"
+            onsubmit="return confirm('Delete {{ p.name }}?')">
+        <button class="danger">Delete</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>No products found. Add your first product to start tracking stock.</p>
+{% if not q and not cat and medicine_count %}
+<form method="post" action="{{ url_for('load_medicines') }}"><button>Load items</button></form>
+{% endif %}
+{% endif %}
+{% endblock %}

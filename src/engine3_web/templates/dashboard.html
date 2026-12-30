@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="greet">{{ greeting }}, {{ session.name }}</h1>
+<p class="muted">Here's what's happening at your store today.</p>
+
+<section class="hero">
+  <p class="kicker">Your store at a glance</p>
+  <h2>Everything in one place.<br><span>One less thing to worry about.</span></h2>
+  <p class="muted">Track stock, expiry dates and customer dues in one system.</p>
+  <a class="btn" href="{{ url_for('assistant') }}">Ask the assistant</a>
+</section>
+
+{% if total == 0 %}
+<div class="panel alert">
+  <h3>Your shop has no products yet</h3>
+  <p class="muted">Add your first product, or load the items from your supplier bills in one click.</p>
+  <div class="row">
+    {% if medicine_count %}<form method="post" action="{{ url_for('load_medicines') }}"><button>Load items</button></form>{% endif %}
+    <a class="btn" href="{{ url_for('add_product') }}">Add a product</a>
+  </div>
+</div>
+{% endif %}
+
+<h2 class="sec">Store overview</h2>
+<p class="muted">Key numbers for your store</p>
+<div class="stats">
+  <div class="stat"><span class="muted">Total products</span><strong>{{ total }}</strong><small class="muted">In your inventory</small></div>
+  <div class="stat"><span class="muted">Low-stock items</span><strong>{{ '%02d'|format(low_count) }}</strong><small class="amber-t">Below reorder level</small></div>
+  <div class="stat"><span class="muted">Expiring soon</span><strong>{{ '%02d'|format(exp90) }}</strong><small class="red-t">Expired or expiring within {{ expiry_days }} days</small></div>
+  <div class="stat"><span class="muted">Customer dues</span><strong>₹{{ '{:,.0f}'.format(pending) }}</strong><small class="green-t">{{ cust_count }} customers · ₹{{ '{:,.0f}'.format(overdue_amt) }} overdue</small></div>
+</div>
+
+<section class="panel {{ 'alert' if attention }}">
+  <div class="head"><div><h3>Needs attention first</h3><p class="muted">The most urgent items, ranked from most to least urgent: expired, overdue payments, expiring soon, out of stock, low stock</p></div></div>
+  {% for a in attention %}
+  <div class="item">
+    <span class="chip {{ a.colour }}">{{ a.label }}</span>
+    <div class="grow">
+      <a href="{{ url_for('edit_product', pid=a.id) if a.target == 'product' else url_for('ledger', cid=a.id) }}"><strong>{{ a.title }}</strong></a><br>
+      <small class="muted">{{ a.detail }}</small>
+    </div>
+  </div>
+  {% else %}<p class="muted">Nothing needs attention right now.</p>{% endfor %}
+  {% if attention_total > attention|length %}<p class="muted">Showing the {{ attention|length }} most urgent of {{ attention_total }}. Ask the assistant "what needs attention" for more.</p>{% endif %}
+</section>
+
+<div class="grid2">
+  <section class="panel">
+    <div class="head"><div><h3>Inventory watchlist</h3><p class="muted">Products that need your attention</p></div><a href="{{ url_for('products') }}">View inventory</a></div>
+    {% if watch %}
+    <table>
+      <tr><th>Product</th><th>Stock</th><th>Reorder at</th><th>Status</th></tr>
+      {% for p in watch %}
+      <tr><td><strong>{{ p.name }}</strong><br><small class="muted">{{ p.category }}</small></td>
+        <td>{{ p.quantity }}</td><td>{{ p.reorder_level }}</td>
+        <td>{% if p.quantity <= p.reorder_level %}<span class="chip red">Low stock</span>{% else %}<span class="chip amber">Reorder soon</span>{% endif %}</td></tr>
+      {% endfor %}
+    </table>
+    {% else %}<p class="muted">Every product is well stocked.</p>{% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="head"><div><h3>Expiry tracker</h3><p class="muted">Upcoming expiry dates</p></div><a href="{{ url_for('expiry') }}">View all</a></div>
+    {% for e in expiring %}
+    <div class="item">
+      <div class="datebox {{ e.colour }}"><b>{{ e.date.strftime('%d') }}</b><small>{{ e.date.strftime('%b') }}</small></div>
+      <div class="grow"><strong>{{ e.p.name }}</strong><br><small class="muted">{{ e.p.quantity }} in stock</small></div>
+      <span class="chip {{ e.colour }}">{{ e.label }}</span>
+    </div>
+    {% else %}<p class="muted">No products are expired or expiring within {{ expiry_days }} days.</p>{% endfor %}
+    <p class="note">Expired items must be removed from sale.</p>
+  </section>
+</div>
+
+<div class="grid2">
+  <section class="panel">
+    <div class="head"><div><h3>Customer credit overview</h3><p class="muted">Recent outstanding balances</p></div><a href="{{ url_for('customers') }}">View ledger</a></div>
+    {% for c in credit %}
+    <div class="item">
+      <span class="avatar sm">{{ c.r.name[:2]|upper }}</span>
+      <div class="grow"><a href="{{ url_for('ledger', cid=c.r.id) }}"><strong>{{ c.r.name }}</strong></a><br><small class="muted">Due {{ c.r.due }} · {{ c.r.phone }}</small></div>
+      <strong>₹{{ '{:,.0f}'.format(c.r.bal) }}</strong><span class="chip {{ c.colour }}">{{ c.label }}</span>
+    </div>
+    {% else %}<p class="muted">No pending credit. Sell on credit to see it here.</p>{% endfor %}
+  </section>
+
+  <section class="panel">
+    <div class="head"><div><h3>Ask the assistant</h3><p class="muted">Quick answers about your store</p></div></div>
+    <p>Try one of these:</p>
+    <div class="chips">
+      <a class="pill" href="{{ url_for('assistant', q='Which products are low?') }}">Which products are low?</a>
+      <a class="pill" href="{{ url_for('assistant', q='Who has overdue credit?') }}">Who has overdue credit?</a>
+      <a class="pill" href="{{ url_for('assistant', q='Show expiry risks') }}">Show expiry risks</a>
+    </div>
+    <a class="btn wide" href="{{ url_for('assistant') }}">Open assistant</a>
+  </section>
+</div>
+<section class="panel">
+  <div class="head"><div><h3>Recent payments</h3><p class="muted">Latest payments received, with receipts</p></div></div>
+  {% for p in recent %}
+  <div class="item">
+    <span class="chip green">Paid</span>
+    <div class="grow"><strong>{{ p.name }}</strong><br><small class="muted">{{ p.paid_on }}</small></div>
+    <strong>₹{{ '{:,.0f}'.format(p.amount) }}</strong>
+    <a href="{{ url_for('receipt', pid=p.id) }}">Receipt</a>
+  </div>
+  {% else %}<p class="muted">No payments received yet. They appear here with a receipt when a customer pays.</p>{% endfor %}
+</section>
+
+{% if popup %}
+<div class="modal-bg" id="alert-popup" role="dialog" aria-modal="true" aria-labelledby="popup-title">
+  <div class="modal">
+    <h2 id="popup-title">Attention needed</h2>
+    {% if popup.late %}
+    <p><strong>Customers who have not paid on time</strong></p>
+    {% for l in popup.late %}
+    <div class="item">
+      <div class="grow">
+        <strong>{{ l.name }}</strong> <span class="chip red">{{ l.state }}</span><br>
+        <small class="muted">Phone: {{ l.phone }}<br>
+        Credit given {{ l.date_given }}, due {{ l.due_date }}<br>
+        {{ l.days }} day{{ 's' if l.days != 1 }} overdue{% if l.paid %} · paid ₹{{ '{:,.0f}'.format(l.paid) }} of ₹{{ '{:,.0f}'.format(l.amount) }}{% endif %}</small>
+      </div>
+      <strong class="low">₹{{ '{:,.0f}'.format(l.balance) }}</strong>
+    </div>
+    {% endfor %}
+    {% endif %}
+    {% if popup.low %}<p>{{ popup.low }} product{{ 's' if popup.low != 1 }} below the reorder level.</p>{% endif %}
+    {% if popup.soon %}
+    <p><strong>Going to expire soon</strong></p>
+    {% for e in popup.soon %}<div class="item"><div class="grow">{{ e.name }}</div><span class="chip amber">{{ e.label }}</span></div>{% endfor %}
+    {% endif %}
+    {% if popup.expired %}
+    <p><strong>Already expired. Remove from sale</strong></p>
+    {% for e in popup.expired %}<div class="item"><div class="grow">{{ e.name }}</div><span class="chip red">Expired</span></div>{% endfor %}
+    {% endif %}
+    <div class="row" style="margin-top:1rem">
+      <a class="btn" href="{{ url_for('reminders') }}">View reminders</a>
+      <button type="button" onclick="document.getElementById('alert-popup').remove()">Close</button>
+    </div>
+  </div>
+</div>
+<script>document.addEventListener("keydown",function(e){if(e.key==="Escape"){var p=document.getElementById("alert-popup");if(p)p.remove();}});</script>
+{% endif %}
+{% endblock %}

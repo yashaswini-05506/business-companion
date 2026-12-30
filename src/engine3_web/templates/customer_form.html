@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ 'Edit customer' if customer else 'Add customer' }}</h1>
+<form method="post" class="stack">
+  <label>Name <input name="name" value="{{ customer.name if customer }}" required></label>
+  <label>Phone <input name="phone" value="{{ customer.phone if customer and customer.phone }}"></label>
+  <label>Address <input name="address" value="{{ customer.address if customer and customer.address }}"></label>
+  <div class="row"><button>Save customer</button><a href="{{ url_for('customers') }}">Cancel</a></div>
+</form>
+{% endblock %}

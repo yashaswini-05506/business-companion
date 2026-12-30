@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="receipt">
+  <div><strong>{{ r.shop }}</strong><br><small class="muted">Business Companion</small></div>
+  <h1>Payment receipt</h1>
+  <p class="muted">{{ number }}</p>
+  <div class="r-row"><span>Date paid</span><strong>{{ r.paid_on }}</strong></div>
+  <div class="r-row"><span>Received from</span><strong>{{ r.name }}</strong></div>
+  {% if r.phone %}<div class="r-row"><span>Phone</span><strong>{{ r.phone }}</strong></div>{% endif %}
+  <hr>
+  <div class="r-row"><span>Credit given on</span><span>{{ r.date_given }}</span></div>
+  <div class="r-row"><span>Due date</span><span>{{ r.due_date }}</span></div>
+  <div class="r-row"><span>Total credit</span><span>₹{{ '%.2f'|format(r.amount) }}</span></div>
+  <div class="r-row big"><span>Amount received now</span><strong>₹{{ '%.2f'|format(r.paid_now) }}</strong></div>
+  <div class="r-row"><span>Total paid so far</span><span>₹{{ '%.2f'|format(paid_after) }}</span></div>
+  <div class="r-row"><span>Balance pending</span><strong>{% if balance_after > 0 %}₹{{ '%.2f'|format(balance_after) }}{% else %}Nil{% endif %}</strong></div>
+  <p>{% if balance_after > 0 %}<span class="chip amber">Partly paid</span>{% else %}<span class="chip green">Fully paid</span>{% endif %}</p>
+  <p class="muted">Thank you for your payment.</p>
+</div>
+<div class="row no-print" style="margin-top:1rem">
+  <button type="button" onclick="window.print()">Print or save as PDF</button>
+  {% if wa %}<a class="btn" href="{{ wa }}" target="_blank" rel="noopener">Send on WhatsApp</a>{% endif %}
+  <a href="{{ url_for('ledger', cid=r.customer_id) }}">Back to ledger</a>
+</div>
+{% include "_whatsapp.html" %}
+{% endblock %}

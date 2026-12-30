@@ -1,0 +1,32 @@
+<div class="panel no-print" id="wa-panel" style="margin-top:1rem;max-width:520px">
+  <h3>Send to the customer on WhatsApp</h3>
+  <p class="muted">The customer receives exactly this message:</p>
+  <textarea id="wa-msg" readonly rows="14" style="width:100%;font-family:inherit;padding:.6rem;border:1px solid #d5d7e3;border-radius:10px">{{ message }}</textarea>
+  <div class="row" style="margin-top:.8rem">
+    <label>Mobile number <input id="wa-num" value="{{ phone or '' }}" placeholder="10-digit number" inputmode="tel" style="width:11rem"></label>
+    <button type="button" id="wa-send">Send to this number</button>
+    <button type="button" id="wa-copy">Copy message</button>
+  </div>
+  <small id="wa-note" class="muted">{% if not phone %}No mobile number is saved for this customer. Type one above.{% else %}WhatsApp opens with the message ready. Press send there.{% endif %}</small>
+</div>
+<script>
+(function () {
+  var msg = document.getElementById('wa-msg'), num = document.getElementById('wa-num'), note = document.getElementById('wa-note');
+  document.getElementById('wa-send').addEventListener('click', function () {
+    var digits = num.value.replace(/\D/g, '');
+    if (digits.length === 10) digits = '91' + digits;            // an Indian mobile number without the country code
+    if (digits.length < 11 || digits.length > 15) {
+      note.textContent = 'Enter a valid mobile number, for example 9876543210.';
+      num.focus();
+      return;
+    }
+    note.textContent = 'WhatsApp opened with the message ready. Press send there.';
+    window.open('https://wa.me/' + digits + '?text=' + encodeURIComponent(msg.value), '_blank', 'noopener');
+  });
+  document.getElementById('wa-copy').addEventListener('click', function () {
+    var done = function () { note.textContent = 'Message copied. Paste it into any chat.'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(msg.value).then(done); }
+    else { msg.select(); document.execCommand('copy'); done(); }
+  });
+})();
+</script>

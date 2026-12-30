@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Business reports</h1>
+<p class="no-print row"><button onclick="window.print()">Print reports</button>
+  <a class="pill" href="#inventory">Inventory</a><a class="pill" href="#expiry">Expiry</a>
+  <a class="pill" href="#sales">Sales</a><a class="pill" href="#payments">Pending payments</a></p>
+
+<div class="panel">
+  <strong>{{ inv|length }}</strong> products, stock worth <strong>₹{{ '%.2f'|format(stock_value) }}</strong>.
+  <strong>{{ low_count }}</strong> at or below the reorder level{% if no_price %}, <strong>{{ no_price }}</strong> without a price{% endif %}.<br>
+  <strong>{{ expiring }}</strong> expired or expiring within {{ expiry_days }} days.
+  <strong>{{ sales_list|length }}</strong> bills worth <strong>₹{{ '%.2f'|format(sales_total) }}</strong>.<br>
+  <strong>₹{{ '%.2f'|format(pending_total) }}</strong> pending from customers, <strong>{{ overdue_count }}</strong> overdue.
+</div>
+
+<h2 id="inventory">Inventory report</h2>
+<p class="no-print"><a class="btn" href="{{ url_for('inventory_csv') }}">Download CSV</a></p>
+{% if inv %}
+<div style="overflow-x:auto"><table>
+  <tr><th>Product</th><th>Category</th><th>Pack</th><th>Batch</th><th>Price</th><th>Stock</th><th>Reorder at</th><th>Expiry</th><th>Stock value</th></tr>
+  {% for r in inv %}
+  <tr>
+    <td>{{ r.name }}</td><td>{{ r.category }}</td><td>{{ r.pack or '' }}</td><td>{{ r.batch_no or '' }}</td>
+    <td>{% if r.price > 0 %}₹{{ '%.2f'|format(r.price) }}{% else %}<span class="low">Not set</span>{% endif %}</td>
+    <td class="{{ 'low' if r.quantity <= r.reorder_level }}">{{ r.quantity }}</td>
+    <td>{{ r.reorder_level }}</td><td>{{ r.expiry_date or '' }}</td><td>₹{{ '%.2f'|format(r.value) }}</td>
+  </tr>
+  {% endfor %}
+</table></div>
+{% else %}<p>No products yet. Add products to see the inventory report.</p>{% endif %}
+
+<h2 id="expiry" style="margin-top:2rem">Expiry report</h2>
+<p class="no-print"><a class="btn" href="{{ url_for('expiry_csv') }}">Download CSV</a></p>
+{% if exp %}
+<div style="overflow-x:auto"><table>
+  <tr><th>Product</th><th>Pack</th><th>Batch</th><th>Stock</th><th>Expiry date</th><th>Days left</th><th>Status</th></tr>
+  {% for e in exp %}
+  <tr><td>{{ e.name }}</td><td>{{ e.pack }}</td><td>{{ e.batch }}</td><td>{{ e.quantity }}</td><td>{{ e.expiry }}</td><td>{{ e.days }}</td>
+    <td><span class="chip {{ 'red' if e.status == 'Expired' else ('amber' if e.status == 'Expiring soon' else 'green') }}">{{ e.status }}</span></td></tr>
+  {% endfor %}
+</table></div>
+{% else %}<p>No products have an expiry date yet.</p>{% endif %}
+
+<h2 id="sales" style="margin-top:2rem">Sales report</h2>
+<p class="no-print"><a class="btn" href="{{ url_for('sales_csv') }}">Download CSV</a></p>
+{% if sales_list %}
+<div style="overflow-x:auto"><table>
+  <tr><th>Bill</th><th>Date</th><th>Customer</th><th>Items</th><th>Total</th><th>Payment</th></tr>
+  {% for r in sales_list %}
+  <tr><td><a href="{{ url_for('bill', sid=r.id) }}">BILL-{{ '%05d'|format(r.id) }}</a></td><td>{{ r.sale_date }}</td><td>{{ r.customer_name }}</td>
+    <td>{{ r['items'] }}</td><td>₹{{ '%.2f'|format(r.total) }}</td>
+    <td>{% set pl = r.pay_label %}<span class="chip {{ 'green' if pl in ('Paid', 'Paid online') else 'amber' }}">{{ pl }}</span></td></tr>
+  {% endfor %}
+</table></div>
+{% else %}<p>No bills yet.</p>{% endif %}
+
+<h2 id="payments" style="margin-top:2rem">Pending payments report</h2>
+<p class="no-print"><a class="btn" href="{{ url_for('payments_csv') }}">Download CSV</a></p>
+{% if pay %}
+<div style="overflow-x:auto"><table>
+  <tr><th>Customer</th><th>Phone</th><th>Due date</th><th>Amount</th><th>Paid</th><th>Balance</th><th>Status</th></tr>
+  {% for r in pay %}
+  <tr>
+    <td>{{ r.name }}</td><td>{{ r.phone }}</td><td>{{ r.due_date }}</td>
+    <td>₹{{ '%.2f'|format(r.amount) }}</td><td>₹{{ '%.2f'|format(r.amount_paid) }}</td>
+    <td>₹{{ '%.2f'|format(r.balance) }}</td>
+    <td class="{{ 'low' if r.due_date < today }}">{{ 'Overdue' if r.due_date < today else 'Pending' }}</td>
+  </tr>
+  {% endfor %}
+</table></div>
+{% else %}<p>No pending payments.</p>{% endif %}
+{% endblock %}

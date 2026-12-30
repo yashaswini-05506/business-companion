@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>New sale</h1>
+{% if not products %}
+<div class="panel"><p>There are no products in stock to sell. Add products or restock first.</p><a class="btn" href="{{ url_for('products') }}">Go to products</a></div>
+{% else %}
+<form method="post">
+  <div class="panel">
+    <div class="row">
+      <label>Customer
+        <select name="customer_id">
+          <option value="">Walk-in customer</option>
+          {% for c in customers %}<option value="{{ c.id }}" {{ 'selected' if form.customer_id == c.id|string }}>{{ c.name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Payment
+        <select name="payment_type" id="ptype">
+          <option value="cash" {{ 'selected' if form.payment_type == 'cash' }}>Paid now (cash)</option>
+          <option value="credit" {{ 'selected' if form.payment_type == 'credit' }}>On credit</option>
+        </select>
+      </label>
+      <label id="due-wrap">Due date <input type="date" name="due_date" value="{{ form.due_date }}" min="{{ today }}"></label>
+    </div>
+  </div>
+
+  <table>
+    <thead><tr><th>Product</th><th>Quantity</th><th>Amount</th><th></th></tr></thead>
+    <tbody id="lines">
+      {% for pid, qty in rows %}
+      <tr class="line">
+        <td><select name="product_id">
+          <option value="">Choose a product</option>
+          {% for p in products %}<option value="{{ p.id }}" data-price="{{ p.price }}" {{ 'selected' if pid == p.id|string }}>{{ p.name }} ({% if p.price > 0 %}₹{{ '%.0f'|format(p.price) }}{% else %}price not set{% endif %}, {{ p.quantity }} left)</option>{% endfor %}
+        </select></td>
+        <td><input type="number" name="quantity" min="1" step="1" value="{{ qty }}" style="width:6rem"></td>
+        <td class="amt"></td>
+        <td><button type="button" class="rm danger">Remove</button></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="row"><button type="button" id="add-row">Add another item</button>
+    <span style="margin-left:auto;font-size:1.2rem">Total: <strong id="total">₹0.00</strong></span></p>
+  <button>Save sale and generate bill</button>
+</form>
+<script>
+(function () {
+  var body = document.getElementById('lines');
+  var money = function (n) { return '₹' + n.toFixed(2); };
+  function calc() {
+    var total = 0;
+    body.querySelectorAll('tr.line').forEach(function (row) {
+      var opt = row.querySelector('select').selectedOptions[0];
+      var price = opt && opt.dataset.price ? parseFloat(opt.dataset.price) : 0;
+      var qty = parseInt(row.querySelector('input').value, 10) || 0;
+      row.querySelector('.amt').textContent = price * qty ? money(price * qty) : '';
+      total += price * qty;
+    });
+    document.getElementById('total').textContent = money(total);
+  }
+  document.getElementById('add-row').addEventListener('click', function () {
+    var row = body.querySelector('tr.line').cloneNode(true);
+    row.querySelector('select').value = '';
+    row.querySelector('input').value = '';
+    body.appendChild(row);
+    calc();
+  });
+  body.addEventListener('input', calc);
+  body.addEventListener('change', calc);
+  body.addEventListener('click', function (e) {
+    if (e.target.classList.contains('rm') && body.querySelectorAll('tr.line').length > 1) {
+      e.target.closest('tr').remove();
+      calc();
+    }
+  });
+  var ptype = document.getElementById('ptype'), due = document.getElementById('due-wrap');
+  function toggleDue() { due.style.display = ptype.value === 'credit' ? '' : 'none'; }
+  ptype.addEventListener('change', toggleDue);
+  toggleDue();
+  calc();
+})();
+</script>
+{% endif %}
+{% endblock %}

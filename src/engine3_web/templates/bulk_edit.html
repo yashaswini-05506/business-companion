@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Edit product details</h1>
+<p class="muted">Fill in the price, quantity and other details of many products here, then save once.</p>
+
+<div class="panel">
+  <form method="get" class="row">
+    <input name="q" value="{{ q }}" placeholder="Search name or batch">
+    <select name="category">
+      <option value="">All categories</option>
+      {% for c in categories %}<option value="{{ c }}" {{ 'selected' if c == cat }}>{{ c }}</option>{% endfor %}
+    </select>
+    <button>Filter</button>
+  </form>
+  <p class="chips" style="margin-bottom:0">
+    <a class="pill" href="{{ url_for('bulk_edit', missing='price') }}">Without a price ({{ no_price }})</a>
+    <a class="pill" href="{{ url_for('bulk_edit', missing='quantity') }}">With quantity 0 ({{ no_qty }})</a>
+    <a class="pill" href="{{ url_for('bulk_edit') }}">All products</a>
+    <a class="pill" href="{{ url_for('products') }}">Back to products</a>
+  </p>
+</div>
+
+{% if products %}
+<form method="post">
+  <input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="category" value="{{ cat }}"><input type="hidden" name="missing" value="{{ missing }}">
+  <div style="overflow-x:auto">
+  <table class="bulk">
+    <tr><th>Product</th><th>Price (₹)</th><th>Quantity</th><th>Reorder at</th><th>Expiry date</th><th>Batch</th><th>Pack</th></tr>
+    {% for p in products %}
+    {% set k = p.id|string %}
+    <tr>
+      <td><input type="hidden" name="id" value="{{ p.id }}"><strong>{{ p.name }}</strong><br><small class="muted">{{ p.category }}</small></td>
+      <td><input type="number" step="0.01" min="0" name="price_{{ k }}" value="{{ typed.get('price_' ~ k) if typed else (p.price if p.price > 0 else '') }}" placeholder="Not set"></td>
+      <td><input type="number" step="1" min="0" name="quantity_{{ k }}" value="{{ typed.get('quantity_' ~ k) if typed else p.quantity }}"></td>
+      <td><input type="number" step="1" min="0" name="reorder_{{ k }}" value="{{ typed.get('reorder_' ~ k) if typed else p.reorder_level }}"></td>
+      <td><input type="date" name="expiry_{{ k }}" value="{{ typed.get('expiry_' ~ k) if typed else (p.expiry_date or '') }}"></td>
+      <td><input name="batch_{{ k }}" value="{{ typed.get('batch_' ~ k) if typed else (p.batch_no or '') }}"></td>
+      <td><input name="pack_{{ k }}" value="{{ typed.get('pack_' ~ k) if typed else (p.pack or '') }}"></td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  <div class="savebar"><span class="muted" style="margin:0">{{ products|length }} products on this page</span><button>Save all changes</button></div>
+</form>
+{% else %}
+<p>No products match this filter.</p>
+{% endif %}
+{% endblock %}

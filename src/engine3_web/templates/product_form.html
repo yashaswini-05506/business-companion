@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ 'Edit product' if product else 'Add product' }}</h1>
+<form method="post" class="stack">
+  <label>Name <input name="name" value="{{ product.name if product }}" required autocomplete="off" list="known-names"></label>
+  <datalist id="known-names">{% for n in reference_names %}<option value="{{ n }}">{% endfor %}</datalist>
+  <label>Category
+    <select name="category" id="category">
+      {% set current = product.category if product else '' %}
+      {% if not product %}<option value="">Automatic (from your medical list, otherwise Other)</option>{% endif %}
+      {% if current and current not in form_categories %}<option selected>{{ current }}</option>{% endif %}
+      {% for c in form_categories %}<option value="{{ c }}" {{ 'selected' if c == current }}>{{ c }}</option>{% endfor %}
+    </select>
+    <small class="muted" id="cat-hint"></small>
+  </label>
+  <label>Price (₹) <input name="price" type="number" step="0.01" min="0" value="{{ product.price if product }}" required></label>
+  <label>Quantity in stock <input name="quantity" type="number" min="0" value="{{ product.quantity if product }}" required></label>
+  <label>Reorder level <input name="reorder_level" type="number" min="0" value="{{ product.reorder_level if product else 5 }}" required></label>
+  <label>Batch number (optional) <input name="batch_no" value="{{ product.batch_no if product and product.batch_no }}"></label>
+  <label>Pack size (optional) <input name="pack" value="{{ product.pack if product and product.pack }}" placeholder="for example 10'S or 60ML"></label>
+  <label>Note (optional) <input name="notes" value="{{ product.notes if product and product.notes }}" placeholder="for example: Verify formulation"></label>
+  <label>Expiry date (optional) <input name="expiry_date" type="date" value="{{ product.expiry_date if product and product.expiry_date }}"></label>
+  <div class="row"><button>Save product</button><a href="{{ url_for('products') }}">Cancel</a></div>
+</form>
+{% if not product %}
+<script>
+/* When the name matches the medical list, choose its category (and note) for you */
+(function () {
+  var ref = {{ reference|tojson }};
+  var nameIn = document.querySelector('input[name="name"]'), cat = document.getElementById('category'),
+      note = document.querySelector('input[name="notes"]'), hint = document.getElementById('cat-hint'), chosenByHand = false;
+  cat.addEventListener('change', function () { chosenByHand = true; hint.textContent = ''; });
+  nameIn.addEventListener('input', function () {
+    var hit = ref[nameIn.value.trim().toUpperCase().replace(/\s+/g, ' ')];
+    if (chosenByHand) return;
+    if (hit) {
+      cat.value = hit[0];
+      if (hit[1] && !note.value) note.value = hit[1];
+      hint.textContent = 'Category chosen from your medical list. You can change it.';
+    } else {
+      cat.value = '';
+      hint.textContent = '';
+    }
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

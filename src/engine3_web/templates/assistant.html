@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Assistant</h1>
+<p class="muted">Ask anything about your shop: products, stock, prices, expiry, customers, credit, payments and receipts, or how to use the website. It answers only from your own shop's records.</p>
+<div class="panel">
+  <form method="get" class="row">
+    <input name="q" value="{{ q }}" placeholder="For example: How much does Ramesh owe?" style="flex:1;min-width:14rem" required>
+    <button>Ask</button>
+  </form>
+  <div class="chips" style="margin-top:.8rem">
+    <a class="pill" href="{{ url_for('assistant', q='Summary of my shop') }}">Summary of my shop</a>
+    <a class="pill" href="{{ url_for('assistant', q='Which products are low?') }}">Which products are low?</a>
+    <a class="pill" href="{{ url_for('assistant', q='Show expiry risks') }}">Show expiry risks</a>
+    <a class="pill" href="{{ url_for('assistant', q='Who has not paid?') }}">Who has not paid?</a>
+    <a class="pill" href="{{ url_for('assistant', q='Who has overdue credit?') }}">Who has overdue credit?</a>
+    <a class="pill" href="{{ url_for('assistant', q='How many products do I have?') }}">How many products do I have?</a>
+    <a class="pill" href="{{ url_for('assistant', q='Total pending credit') }}">Total pending credit</a>
+    <a class="pill" href="{{ url_for('assistant', q='Recent payments') }}">Recent payments</a>
+    <a class="pill" href="{{ url_for('assistant', q='Total stock value') }}">Total stock value</a>
+    <a class="pill" href="{{ url_for('assistant', q='How do I give credit?') }}">How do I give credit?</a>
+  </div>
+</div>
+{% if title %}
+<div class="panel"><h3>{{ title }}</h3>
+  {% for l in lines %}<div class="item">{{ l }}</div>{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

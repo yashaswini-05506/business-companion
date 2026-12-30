@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ customer.name }} <span class="idchip">{{ customer.id|ccode }}</span></h1>
+<p class="muted">Phone: {{ customer.phone or 'not saved' }} &nbsp; Address: {{ customer.address or 'not saved' }}</p>
+<div class="stats" style="grid-template-columns:repeat(3,1fr)">
+  <div class="stat"><span class="muted">Total bought</span><strong>₹{{ '{:,.0f}'.format(spent) }}</strong><small class="muted">{{ bills|length }} bill{{ 's' if bills|length != 1 }}</small></div>
+  <div class="stat"><span class="muted">Pending credit</span><strong>₹{{ '{:,.0f}'.format(outstanding) }}</strong><small class="muted">{{ txns|length }} credit record{{ 's' if txns|length != 1 }}</small></div>
+  <div class="stat"><span class="muted">Customer ID</span><strong>{{ customer.id|ccode }}</strong><small class="muted">Search this ID to open this page</small></div>
+</div>
+<p class="row"><a class="btn" href="{{ url_for('new_sale', customer=customer.id) }}">New sale for this customer</a>
+  <a href="{{ url_for('edit_customer', cid=customer.id) }}">Edit details</a></p>
+<div class="panel {% if outstanding > 0 %}alert{% endif %}">
+  {% if outstanding > 0 %}Pending amount: <strong>₹{{ '%.2f'|format(outstanding) }}</strong>
+  {% else %}<span class="chip green">All paid</span> Nothing pending from this customer.{% endif %}
+</div>
+
+<h2>Purchase history</h2>
+{% if bills %}
+<table>
+  <tr><th>Bill</th><th>Date</th><th>Items bought</th><th>Total</th><th>Payment</th><th></th></tr>
+  {% for b in bills %}
+  <tr><td>BILL-{{ '%05d'|format(b.id) }}</td><td>{{ b.sale_date }}</td><td>{{ b.items_text }}</td>
+    <td>₹{{ '%.2f'|format(b.total) }}</td>
+    <td>{% set pl = b.pay_label %}<span class="chip {{ 'green' if pl in ('Paid', 'Paid online') else 'amber' }}">{{ pl }}</span></td>
+    <td><a href="{{ url_for('bill', sid=b.id) }}">View bill</a></td></tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>No purchases yet. Click New sale for this customer when they buy items.</p>
+{% endif %}
+
+<h2 style="margin-top:1.5rem">Credit history</h2>
+{% if txns %}
+<table>
+  <tr><th>Given</th><th>Due</th><th>Amount</th><th>Paid</th><th>Status</th><th>Receipts</th><th>Record payment</th></tr>
+  {% for t in txns %}
+  {% set late = t.status == 'pending' and t.due_date < today %}
+  <tr>
+    <td>{{ t.date_given }}</td>
+    <td class="{{ 'low' if late }}">{{ t.due_date }}</td>
+    <td>₹{{ '%.2f'|format(t.amount) }}</td>
+    <td>₹{{ '%.2f'|format(t.amount_paid) }}</td>
+    <td>
+      {% if t.status == 'paid' %}<span class="chip green">Paid</span>
+      {% elif t.amount_paid > 0 %}<span class="chip {{ 'red' if late else 'amber' }}">Partly paid{{ ', overdue' if late }}</span>
+      {% else %}<span class="chip {{ 'red' if late else 'amber' }}">Not paid{{ ', overdue' if late }}</span>{% endif %}
+    </td>
+    <td>
+      {% for p in pays.get(t.id, []) %}
+      <a href="{{ url_for('receipt', pid=p.id) }}">RCPT-{{ '%05d'|format(p.id) }}</a><small class="muted"> ₹{{ '%.0f'|format(p.amount) }}, {{ p.paid_on }}</small><br>
+      {% else %}<small class="muted">None yet</small>{% endfor %}
+    </td>
+    <td>
+      {% if t.status == 'pending' %}
+      <form method="post" class="row" action="{{ url_for('record_payment', tid=t.id) }}">
+        <input name="payment" type="number" step="0.01" min="0.01" style="width:7rem" required>
+        <button>Pay</button>
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>No credit recorded yet. Sell items on credit from Billing (New sale, choose Credit and a due date) and the amount appears here.</p>
+{% endif %}
+<p><a href="{{ url_for('customers') }}">Back to customers</a></p>
+{% endblock %}

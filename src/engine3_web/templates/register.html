@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Create your account</h1>
+<form method="post" class="stack">
+  <label>Your name <input name="name" required></label>
+  <label>Username <input name="username" required></label>
+  <label>Password (6+ characters) <input name="password" type="password" minlength="6" required></label>
+  <button>Create account</button>
+</form>
+<p>Already registered? <a href="{{ url_for('login') }}">Log in</a></p>
+{% endblock %}

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Business Companion{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% set ep = request.endpoint %}
+{% set names = {'dashboard':'Overview','products':'Products','add_product':'Products','edit_product':'Products','expiry':'Expiry tracker','low_stock':'Low stock','customers':'Customer credit','add_customer':'Customer credit','edit_customer':'Customer credit','ledger':'Customer credit','reminders':'Payment reminders','reports':'Reports','assistant':'Assistant','profile':'My profile','receipt':'Receipt','sales':'Billing','new_sale':'New sale','bill':'Bill'} %}
+{% if session.user_id %}
+<div class="shell">
+  <aside class="side">
+    <div class="logo"><span class="mark">B</span><div><strong>Business Companion</strong><small>Inventory and credit</small></div></div>
+    <p class="group">Workspace</p>
+    <nav>
+      <a href="{{ url_for('dashboard') }}" class="{{ 'active' if ep == 'dashboard' }}">Overview</a>
+      <a href="{{ url_for('products') }}" class="{{ 'active' if ep in ['products','add_product','edit_product'] }}">Products <span class="count">{{ nav.products }}</span></a>
+      <a href="{{ url_for('low_stock') }}" class="{{ 'active' if ep == 'low_stock' }}">Low stock {% if nav.low %}<span class="count red">{{ nav.low }}</span>{% endif %}</a>
+      <a href="{{ url_for('sales') }}" class="{{ 'active' if ep in ['sales','new_sale','bill'] }}">Billing</a>
+      <a href="{{ url_for('expiry') }}" class="{{ 'active' if ep == 'expiry' }}">Expiry tracker {% if nav.expiring %}<span class="count red">{{ nav.expiring }}</span>{% endif %}</a>
+      <a href="{{ url_for('customers') }}" class="{{ 'active' if ep in ['customers','add_customer','edit_customer','ledger'] }}">Customer credit</a>
+      <a href="{{ url_for('reminders') }}" class="{{ 'active' if ep == 'reminders' }}">Payment reminders {% if nav.reminders %}<span class="count red">{{ nav.reminders }}</span>{% endif %}</a>
+      <a href="{{ url_for('reports') }}" class="{{ 'active' if ep == 'reports' }}">Reports</a>
+      <a href="{{ url_for('assistant') }}" class="{{ 'active' if ep == 'assistant' }}">Assistant</a>
+    </nav>
+    <a class="logout" href="{{ url_for('logout') }}">Log out</a>
+  </aside>
+  <div class="content">
+    <header class="topbar">
+      <div class="crumb">Workspace / <strong>{{ names.get(ep, '') }}</strong></div>
+      <form action="{{ url_for('customers') }}" method="get" class="topsearch"><input name="q" placeholder="Search customer ID, name or phone" aria-label="Search customers"></form>
+      <div class="who"><span class="datechip">{{ today_label }}</span><a class="avatar" href="{{ url_for('profile') }}" title="My profile ({{ session.name }})">{{ initials }}</a></div>
+    </header>
+    <main class="page">
+{% else %}
+<main class="auth"><div class="auth-card">
+  <div class="logo"><span class="mark">B</span><div><strong>Business Companion</strong><small>Inventory and credit</small></div></div>
+{% endif %}
+  {% for m in get_flashed_messages() %}<div class="flash">{{ m }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+{% if session.user_id %}
+    </main>
+  </div>
+</div>
+{% else %}
+</div></main>
+{% endif %}
+<script>
+/* Adds a show/hide (eye) button to every password box */
+document.querySelectorAll('input[type="password"]').forEach(function (inp) {
+  var wrap = document.createElement('div');
+  wrap.className = 'pw';
+  inp.parentNode.insertBefore(wrap, inp);
+  wrap.appendChild(inp);
+  var icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+  var eyeOn = icon + '<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var eyeOff = icon + '<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><line x1="3" y1="3" x2="21" y2="21"/></svg>';
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'eye';
+  btn.innerHTML = eyeOn;
+  btn.setAttribute('aria-label', 'Show password');
+  btn.setAttribute('aria-pressed', 'false');
+  btn.addEventListener('click', function () {
+    var show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    btn.innerHTML = show ? eyeOff : eyeOn;
+    btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+  });
+  wrap.appendChild(btn);
+});
+</script>
+</body>
+</html>

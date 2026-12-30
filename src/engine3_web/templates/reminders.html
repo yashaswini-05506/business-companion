@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Payment reminders</h1>
+<p class="muted">Customers whose payment is overdue or due within the next 3 days.</p>
+{% if rows %}
+<table>
+  <tr><th>Customer</th><th>Phone</th><th>Credit given</th><th>Due date</th><th>Amount</th><th>Paid so far</th><th>Balance</th><th>Status</th></tr>
+  {% for r in rows %}
+  <tr>
+    <td><a href="{{ url_for('ledger', cid=r.customer_id) }}">{{ r.name }}</a></td>
+    <td>{{ r.phone }}</td>
+    <td>{{ r.date_given }}</td>
+    <td>{{ r.due_date }}</td>
+    <td>₹{{ '%.2f'|format(r.amount) }}</td>
+    <td>₹{{ '%.2f'|format(r.paid) }}</td>
+    <td><strong>₹{{ '%.2f'|format(r.balance) }}</strong></td>
+    <td class="{{ 'low' if r.days > 0 }}">
+      {% if r.days > 0 %}{{ r.state }}: {{ r.days }} day{{ 's' if r.days != 1 }} overdue
+      {% elif r.days == 0 %}Due today
+      {% else %}Due in {{ -r.days }} day{{ 's' if r.days != -1 }}{% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>No payments are due soon. Nothing to follow up today.</p>
+{% endif %}
+{% endblock %}

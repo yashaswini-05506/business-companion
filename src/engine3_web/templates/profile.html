@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>My profile</h1>
+<div class="panel">
+  <div class="item" style="border-top:0">
+    <span class="avatar">{{ initials }}</span>
+    <div class="grow"><strong>{{ user.name }}</strong><br><small class="muted">Username: {{ user.username }}</small></div>
+  </div>
+  <p class="muted">You have <strong>{{ stats.products }}</strong> products and <strong>{{ stats.customers }}</strong> customers.
+  Pending credit: <strong>₹{{ '{:,.0f}'.format(stats.pending) }}</strong>.</p>
+</div>
+
+
+<div class="grid2">
+  <section class="panel">
+    <h3>Change name or username</h3>
+    <form method="post" class="stack" style="margin-top:.8rem">
+      <input type="hidden" name="action" value="details">
+      <label>Your name <input name="name" value="{{ user.name }}" required></label>
+      <label>Username <input name="username" value="{{ user.username }}" required></label>
+      <button>Save changes</button>
+    </form>
+  </section>
+  <section class="panel">
+    <h3>Change password</h3>
+    <form method="post" class="stack" style="margin-top:.8rem">
+      <input type="hidden" name="action" value="password">
+      <label>Current password <input name="current" type="password" required></label>
+      <label>New password (6+ characters) <input name="new" type="password" minlength="6" required></label>
+      <button>Change password</button>
+    </form>
+  </section>
+</div>
+<p style="margin-top:1.2rem"><a class="btn danger" href="{{ url_for('logout') }}" style="background:var(--red)">Log out</a></p>
+{% endblock %}

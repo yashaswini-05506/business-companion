@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Billing</h1>
+<div class="row" style="margin-bottom:1rem">
+  <a class="btn" href="{{ url_for('new_sale') }}">New sale</a>
+  <span class="muted" style="margin:0">Today: <strong>₹{{ '{:,.0f}'.format(today_total) }}</strong> &nbsp; This month: <strong>₹{{ '{:,.0f}'.format(month_total) }}</strong></span>
+</div>
+{% if rows %}
+<table>
+  <tr><th>Bill</th><th>Date</th><th>Customer</th><th>Items</th><th>Total</th><th>Payment</th><th></th></tr>
+  {% for r in rows %}
+  <tr>
+    <td>BILL-{{ '%05d'|format(r.id) }}</td><td>{{ r.sale_date }}</td><td>{{ r.customer_name }}</td><td>{{ r['items'] }}</td>
+    <td>₹{{ '%.2f'|format(r.total) }}</td>
+    <td>{% set pl = r.pay_label %}<span class="chip {{ 'green' if pl in ('Paid', 'Paid online') else 'amber' }}">{{ pl }}</span></td>
+    <td><a href="{{ url_for('bill', sid=r.id) }}">View bill</a></td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>No bills yet. Click New sale when a customer buys items.</p>
+{% endif %}
+{% endblock %}
